@@ -1,88 +1,36 @@
-// Animation variants for consistent motion design
-export const fadeInUp = {
-  hidden: { 
-    opacity: 0, 
-    y: 60 
-  },
-  visible: { 
-    opacity: 1, 
-    y: 0,
-    transition: {
-      duration: 0.6,
-      ease: "easeOut"
-    }
-  }
-}
+import type { Variants } from 'framer-motion'
 
-export const staggerChildren = {
-  hidden: { opacity: 0 },
+// Shared motion tokens so every section moves the same way.
+// Framer Motion automatically tones these down for visitors who prefer
+// reduced motion (see <MotionConfig reducedMotion="user"> in App.tsx).
+
+/** Smooth "expo-out" curve used across the site. */
+export const easeOutExpo = [0.16, 1, 0.3, 1] as const
+
+export const fadeInUp: Variants = {
+  hidden: { opacity: 0, y: 24 },
   visible: {
     opacity: 1,
-    transition: {
-      staggerChildren: 0.1,
-      delayChildren: 0.2,
-    },
+    y: 0,
+    transition: { duration: 0.7, ease: easeOutExpo },
   },
 }
 
-export const scaleIn = {
-  hidden: { 
-    opacity: 0, 
-    scale: 0.8 
-  },
-  visible: { 
-    opacity: 1, 
+export const scaleIn: Variants = {
+  hidden: { opacity: 0, scale: 0.96 },
+  visible: {
+    opacity: 1,
     scale: 1,
-    transition: {
-      duration: 0.5,
-      ease: "easeOut"
-    }
-  }
-}
-
-export const slideInLeft = {
-  hidden: { 
-    opacity: 0, 
-    x: -100 
+    transition: { duration: 0.5, ease: easeOutExpo },
   },
-  visible: { 
-    opacity: 1, 
-    x: 0,
-    transition: {
-      duration: 0.6,
-      ease: "easeOut"
-    }
-  }
 }
 
-export const slideInRight = {
-  hidden: { 
-    opacity: 0, 
-    x: 100 
+export const staggerChildren = (stagger = 0.08, delayChildren = 0): Variants => ({
+  hidden: {},
+  visible: {
+    transition: { staggerChildren: stagger, delayChildren },
   },
-  visible: { 
-    opacity: 1, 
-    x: 0,
-    transition: {
-      duration: 0.6,
-      ease: "easeOut"
-    }
-  }
-}
+})
 
-// Hover animations
-export const hoverScale = {
-  scale: 1.05,
-  transition: {
-    duration: 0.2,
-    ease: "easeInOut"
-  }
-}
-
-export const hoverLift = {
-  y: -8,
-  transition: {
-    duration: 0.2,
-    ease: "easeInOut"
-  }
-}
+/** Reveal once, slightly before the element is fully on screen. */
+export const revealViewport = { once: true, margin: '0px 0px -12% 0px' } as const

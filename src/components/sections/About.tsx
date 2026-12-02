@@ -1,171 +1,147 @@
 import { motion } from 'framer-motion'
-import { Code, Palette, Rocket, Users } from 'lucide-react'
+import portfolio from '../../data/portfolio'
+import { icons } from '../../lib/icons'
+import { fadeInUp, revealViewport, staggerChildren } from '../../utils/animations'
+import SectionHeading from '../ui/SectionHeading'
+import Reveal from '../ui/Reveal'
+
+const { about } = portfolio
+
+// Icon tile gradients, cycled through skill groups.
+const tileGradients = [
+  'from-primary-600 to-cyan-500',
+  'from-violet-600 to-secondary-500',
+  'from-emerald-600 to-teal-500',
+  'from-accent-600 to-rose-500',
+  'from-indigo-600 to-primary-500',
+  'from-secondary-600 to-accent-500',
+]
 
 export default function About() {
-  const skills = [
-    {
-      category: "Frontend",
-      items: ["React", "TypeScript", "Next.js", "Tailwind CSS", "Three.js", "Framer Motion"],
-      color: "from-blue-500 to-cyan-500"
-    },
-    {
-      category: "Backend",
-      items: ["Node.js", "Python", "PostgreSQL", "MongoDB", "GraphQL", "REST APIs"],
-      color: "from-purple-500 to-pink-500"
-    },
-    {
-      category: "Tools & Cloud",
-      items: ["Docker", "AWS", "Vercel", "Git", "Figma", "VS Code"],
-      color: "from-green-500 to-emerald-500"
-    },
-    {
-      category: "Soft Skills",
-      items: ["Problem Solving", "Team Leadership", "UI/UX Design", "Project Management"],
-      color: "from-orange-500 to-red-500"
-    }
-  ]
-
-  const values = [
-    {
-      icon: Code,
-      title: "Clean Code",
-      description: "Writing maintainable, scalable code that stands the test of time."
-    },
-    {
-      icon: Palette,
-      title: "Design Focus",
-      description: "Creating beautiful, intuitive interfaces that users love to interact with."
-    },
-    {
-      icon: Rocket,
-      title: "Performance",
-      description: "Optimizing for speed and efficiency without compromising on quality."
-    },
-    {
-      icon: Users,
-      title: "Collaboration",
-      description: "Working closely with teams to deliver exceptional results together."
-    }
-  ]
-
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.1,
-      },
-    },
-  }
-
-  const itemVariants = {
-    hidden: { y: 20, opacity: 0 },
-    visible: {
-      y: 0,
-      opacity: 1,
-      transition: {
-        duration: 0.6,
-      },
-    },
-  }
-
   return (
-    <section id="about" className="py-20 bg-gradient-to-br from-slate-50 to-white relative overflow-hidden">
-      {/* Background Pattern */}
-      <div className="absolute inset-0 opacity-30">
-        <div className="absolute top-0 left-0 w-72 h-72 bg-purple-300 rounded-full mix-blend-multiply filter blur-xl animate-blob" />
-        <div className="absolute top-0 right-0 w-72 h-72 bg-yellow-300 rounded-full mix-blend-multiply filter blur-xl animate-blob animation-delay-2000" />
-        <div className="absolute -bottom-8 left-20 w-72 h-72 bg-pink-300 rounded-full mix-blend-multiply filter blur-xl animate-blob animation-delay-4000" />
+    <section id="about" aria-labelledby="about-title" className="section bg-white">
+      {/* Decorative background — static gradients are far cheaper than blurred, blended blobs */}
+      <div aria-hidden className="absolute inset-0 -z-10">
+        <div className="absolute -left-40 -top-24 size-[36rem] rounded-full bg-[radial-gradient(closest-side,rgb(216_180_254/0.35),transparent)]" />
+        <div className="absolute -right-40 top-10 size-[32rem] rounded-full bg-[radial-gradient(closest-side,rgb(254_215_170/0.4),transparent)]" />
+        <div className="absolute bottom-0 left-1/3 size-[30rem] rounded-full bg-[radial-gradient(closest-side,rgb(186_230_253/0.35),transparent)]" />
       </div>
 
-      <div className="max-w-7xl mx-auto px-6 sm:px-8 relative z-10">
-        <motion.div
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, amount: 0.2 }}
-          variants={containerVariants}
-        >
-          {/* Section Header */}
-          <motion.div variants={itemVariants} className="text-center mb-16">
-            <h2 className="text-4xl sm:text-5xl font-bold text-gray-900 mb-6">
-              About <span className="gradient-text">Me</span>
-            </h2>
-            <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-              I'm a passionate developer who loves creating digital experiences that make a difference. 
-              With years of experience in modern web technologies, I bring ideas to life through code.
-            </p>
-          </motion.div>
+      <div className="container-page">
+        <SectionHeading
+          id="about-title"
+          eyebrow={about.eyebrow}
+          title={about.title}
+          highlight={about.highlight}
+          description={about.description}
+        />
 
-          {/* About Content */}
-          <div className="grid lg:grid-cols-2 gap-12 mb-20">
-            {/* Personal Story */}
-            <motion.div variants={itemVariants} className="space-y-6">
-              <h3 className="text-2xl font-bold text-gray-900 mb-4">My Journey</h3>
-              <div className="prose prose-lg text-gray-600">
-                <p>
-                  My journey into web development started with curiosity and has evolved into a passion 
-                  for creating meaningful digital experiences. I believe in the power of technology to 
-                  solve real-world problems and improve people's lives.
-                </p>
-                <p>
-                  When I'm not coding, you can find me exploring new technologies, contributing to 
-                  open-source projects, or sharing knowledge with the developer community. I'm always 
-                  eager to learn and grow in this ever-evolving field.
-                </p>
-              </div>
-            </motion.div>
-
-            {/* Values */}
-            <motion.div variants={itemVariants} className="grid grid-cols-2 gap-6">
-              {values.map((value, _index) => (
-                <motion.div
-                  key={value.title}
-                  className="p-6 bg-white rounded-xl shadow-lg hover:shadow-xl transition-shadow duration-300"
-                  whileHover={{ y: -5 }}
-                  variants={itemVariants}
-                >
-                  <value.icon className="w-8 h-8 text-primary-600 mb-3" />
-                  <h4 className="font-semibold text-gray-900 mb-2">{value.title}</h4>
-                  <p className="text-sm text-gray-600">{value.description}</p>
-                </motion.div>
-              ))}
-            </motion.div>
-          </div>
-
-          {/* Skills Grid */}
-          <motion.div variants={itemVariants}>
-            <h3 className="text-3xl font-bold text-center text-gray-900 mb-12">
-              Skills & <span className="gradient-text">Technologies</span>
-            </h3>
-            <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
-              {skills.map((skill, _index) => (
-                <motion.div
-                  key={skill.category}
-                  className="relative group"
-                  variants={itemVariants}
-                  whileHover={{ scale: 1.02 }}
-                >
-                  <div className="glass-card p-6 h-full">
-                    <div className={`w-12 h-12 bg-gradient-to-r ${skill.color} rounded-lg mb-4 flex items-center justify-center`}>
-                      <Code className="w-6 h-6 text-white" />
-                    </div>
-                    <h4 className="font-bold text-lg text-gray-900 mb-4">{skill.category}</h4>
-                    <div className="space-y-2">
-                      {skill.items.map((item) => (
-                        <div
-                          key={item}
-                          className="px-3 py-1 bg-gray-100 rounded-full text-sm text-gray-700 inline-block mr-2 mb-2"
-                        >
-                          {item}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </motion.div>
+        <div className="grid items-start gap-12 lg:grid-cols-2 lg:gap-16">
+          {/* Story + stats */}
+          <Reveal>
+            <h3 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">{about.storyTitle}</h3>
+            <div className="mt-6 space-y-5 text-pretty text-lg leading-relaxed text-slate-600">
+              {about.story.map((paragraph, i) => (
+                <p key={i}>{paragraph}</p>
               ))}
             </div>
-          </motion.div>
-        </motion.div>
+
+            {about.stats.length > 0 && (
+              <dl className="mt-10 grid grid-cols-2 gap-4 sm:grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))]">
+                {about.stats.map((stat) => (
+                  <div
+                    key={stat.label}
+                    className="flex flex-col rounded-2xl border border-slate-200/80 bg-white/70 p-5 shadow-soft backdrop-blur-sm"
+                  >
+                    <dt className="text-sm font-medium leading-snug text-slate-600">{stat.label}</dt>
+                    <dd className="gradient-text-deep order-first mb-1 text-3xl font-bold tracking-tight sm:text-4xl">
+                      {stat.value}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+          </Reveal>
+
+          {/* Values */}
+          {about.values.length > 0 && (
+            <motion.ul
+              className="grid gap-5 sm:grid-cols-2"
+              initial="hidden"
+              whileInView="visible"
+              viewport={revealViewport}
+              variants={staggerChildren(0.08)}
+            >
+              {about.values.map((value) => {
+                const Icon = icons[value.icon]
+                return (
+                  <motion.li
+                    key={value.title}
+                    variants={fadeInUp}
+                    whileHover={{ y: -4 }}
+                    className="group rounded-2xl border border-slate-200/80 bg-white p-6 shadow-soft transition-[box-shadow,border-color] duration-300 hover:border-primary-200 hover:shadow-lifted"
+                  >
+                    <span className="mb-5 grid size-12 place-items-center rounded-xl bg-primary-50 text-primary-700 ring-1 ring-inset ring-primary-100 transition-colors duration-300 group-hover:bg-primary-600 group-hover:text-white group-hover:ring-primary-600">
+                      <Icon className="size-6" aria-hidden />
+                    </span>
+                    <h4 className="text-lg font-semibold text-slate-900">{value.title}</h4>
+                    <p className="mt-2 text-[15px] leading-relaxed text-slate-600">{value.description}</p>
+                  </motion.li>
+                )
+              })}
+            </motion.ul>
+          )}
+        </div>
+
+        {/* Skills */}
+        {about.skills.length > 0 && (
+          <div className="mt-24 sm:mt-32">
+            <Reveal>
+              <h3 className="mb-12 text-center text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+                {about.skillsTitle}{' '}
+                {about.skillsHighlight && <span className="gradient-text-deep">{about.skillsHighlight}</span>}
+              </h3>
+            </Reveal>
+            <motion.ul
+              className="grid gap-5 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fit,minmax(15rem,1fr))]"
+              initial="hidden"
+              whileInView="visible"
+              viewport={revealViewport}
+              variants={staggerChildren(0.08)}
+            >
+              {about.skills.map((group, i) => {
+                const Icon = icons[group.icon]
+                return (
+                  <motion.li
+                    key={group.category}
+                    variants={fadeInUp}
+                    whileHover={{ y: -4 }}
+                    className="rounded-2xl border border-slate-200/80 bg-white/80 p-6 shadow-soft backdrop-blur-sm transition-shadow duration-300 hover:shadow-lifted"
+                  >
+                    <div className="mb-5 flex items-center gap-4">
+                      <span
+                        className={`grid size-12 shrink-0 place-items-center rounded-xl bg-gradient-to-br text-white shadow-md ${tileGradients[i % tileGradients.length]}`}
+                      >
+                        <Icon className="size-6" aria-hidden />
+                      </span>
+                      <div>
+                        <h4 className="text-lg font-bold text-slate-900">{group.category}</h4>
+                        <p className="text-sm text-slate-600">{group.items.length} skills</p>
+                      </div>
+                    </div>
+                    <ul className="flex flex-wrap gap-2">
+                      {group.items.map((item) => (
+                        <li key={item} className="chip chip-light text-[13px]">
+                          {item}
+                        </li>
+                      ))}
+                    </ul>
+                  </motion.li>
+                )
+              })}
+            </motion.ul>
+          </div>
+        )}
       </div>
     </section>
   )

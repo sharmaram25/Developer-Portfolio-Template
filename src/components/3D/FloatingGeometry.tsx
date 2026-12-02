@@ -1,54 +1,50 @@
 import { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { Mesh } from 'three'
+import type { Mesh } from 'three'
 import { Float, MeshDistortMaterial } from '@react-three/drei'
+
+export type GeometryKind = 'sphere' | 'box' | 'torus' | 'icosahedron'
 
 interface FloatingGeometryProps {
   position: [number, number, number]
-  geometry: 'sphere' | 'box' | 'torus'
+  geometry: GeometryKind
   color: string
   scale?: number
+  /** Offsets the idle animation so shapes don't move in sync. */
+  seed?: number
 }
 
-export default function FloatingGeometry({ 
-  position, 
-  geometry, 
-  color, 
-  scale = 1 
+export default function FloatingGeometry({
+  position,
+  geometry,
+  color,
+  scale = 1,
+  seed = 0,
 }: FloatingGeometryProps) {
   const meshRef = useRef<Mesh>(null)
 
   useFrame((state) => {
-    if (meshRef.current) {
-      meshRef.current.rotation.x = Math.sin(state.clock.elapsedTime * 0.3) * 0.2
-      meshRef.current.rotation.y = Math.sin(state.clock.elapsedTime * 0.2) * 0.3
-    }
+    const mesh = meshRef.current
+    if (!mesh) return
+    const t = state.clock.elapsedTime + seed
+    mesh.rotation.x = Math.sin(t * 0.3) * 0.3
+    mesh.rotation.y = Math.sin(t * 0.2) * 0.4 + t * 0.05
   })
 
-  const renderGeometry = () => {
-    switch (geometry) {
-      case 'sphere':
-        return <sphereGeometry args={[1, 32, 32]} />
-      case 'box':
-        return <boxGeometry args={[1.5, 1.5, 1.5]} />
-      case 'torus':
-        return <torusGeometry args={[1, 0.4, 16, 100]} />
-      default:
-        return <sphereGeometry args={[1, 32, 32]} />
-    }
-  }
-
   return (
-    <Float speed={2} rotationIntensity={1} floatIntensity={0.5}>
+    <Float speed={1.6} rotationIntensity={0.8} floatIntensity={0.9}>
       <mesh ref={meshRef} position={position} scale={scale}>
-        {renderGeometry()}
+        {geometry === 'box' && <boxGeometry args={[1.4, 1.4, 1.4, 8, 8, 8]} />}
+        {geometry === 'torus' && <torusGeometry args={[1, 0.38, 32, 96]} />}
+        {geometry === 'icosahedron' && <icosahedronGeometry args={[1.1, 6]} />}
+        {geometry === 'sphere' && <sphereGeometry args={[1, 64, 64]} />}
         <MeshDistortMaterial
           color={color}
-          attach="material"
           distort={0.3}
-          speed={2}
-          roughness={0.4}
-          metalness={0.8}
+          speed={1.6}
+          roughness={0.18}
+          metalness={0.55}
+          envMapIntensity={1.1}
         />
       </mesh>
     </Float>

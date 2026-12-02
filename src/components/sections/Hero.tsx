@@ -1,224 +1,244 @@
-import { motion } from 'framer-motion'
-import { ExternalLink } from 'lucide-react'
-import Scene3D from '../3D/Scene3D'
+import { AnimatePresence, motion, useInView, useReducedMotion } from 'framer-motion'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { ArrowRight, ChevronDown, FileText } from 'lucide-react'
+import portfolio from '../../data/portfolio'
+import { linkProps } from '../../lib/utils'
+import { sectionLinks } from '../../lib/sections'
+import { easeOutExpo, fadeInUp, staggerChildren } from '../../utils/animations'
+import SocialLinks from '../ui/SocialLinks'
+
+// three.js is ~600 KB — load it in its own chunk after the page has painted.
+const Scene3D = lazy(() => import('../3D/Scene3D'))
+
+const { hero, personal } = portfolio
+const nextSection = sectionLinks[1]
+// Long names get a slightly smaller headline so words don't break on small phones.
+const longestWord = Math.max(...personal.name.split(/s+/).map((word) => word.length))
+const nameSize =
+  longestWord > 9 || personal.name.length > 24
+    ? 'text-[clamp(2.25rem,8.5vw,6rem)]'
+    : 'text-[clamp(2.75rem,11vw,7.5rem)]'
+
+// Deterministic particle layout (no Math.random during render → no re-shuffles).
+const particles = Array.from({ length: 16 }, (_, i) => ({
+  left: `${(i * 37 + 11) % 100}%`,
+  top: `${30 + ((i * 53) % 65)}%`,
+  size: 2 + (i % 3),
+  duration: `${5 + (i % 5)}s`,
+  delay: `${(i * 0.7) % 5}s`,
+}))
+
+/** Mount the 3D scene once the browser is idle, so it never delays first paint. */
+function useIdleMount() {
+  const [ready, setReady] = useState(false)
+  useEffect(() => {
+    if ('requestIdleCallback' in window) {
+      const id = window.requestIdleCallback(() => setReady(true), { timeout: 1500 })
+      return () => window.cancelIdleCallback(id)
+    }
+    const id = setTimeout(() => setReady(true), 300)
+    return () => clearTimeout(id)
+  }, [])
+  return ready
+}
+
+function RotatingTitle({ titles }: { titles: string[] }) {
+  const reduceMotion = useReducedMotion()
+  const [index, setIndex] = useState(0)
+
+  useEffect(() => {
+    if (titles.length < 2 || reduceMotion) return
+    const id = setInterval(() => setIndex((i) => (i + 1) % titles.length), 2800)
+    return () => clearInterval(id)
+  }, [titles.length, reduceMotion])
+
+  if (titles.length === 0) return null
+
+  // All titles share one grid cell, so the line is always as wide as the longest
+  // title — the headline never jumps when the text changes.
+  return (
+    <>
+      {/* Screen readers get the full list once instead of a constantly changing word. */}
+      <span className="sr-only">{titles.join(', ')}</span>
+      <span aria-hidden className="relative mt-1 grid justify-items-center text-secondary-300">
+      {titles.map((title) => (
+        <span key={title} className="invisible col-start-1 row-start-1">
+          {title}
+        </span>
+      ))}
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.span
+          key={titles[index]}
+          className="col-start-1 row-start-1"
+          initial={{ opacity: 0, y: 14, filter: 'blur(6px)' }}
+          animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+          exit={{ opacity: 0, y: -14, filter: 'blur(6px)' }}
+          transition={{ duration: 0.45, ease: easeOutExpo }}
+        >
+          {titles[index]}
+        </motion.span>
+      </AnimatePresence>
+      </span>
+    </>
+  )
+}
 
 export default function Hero() {
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.2,
-        delayChildren: 0.3,
-      },
-    },
-  }
-  const itemVariants = {
-    hidden: { y: 30, opacity: 0 },
-    visible: {
-      y: 0,
-      opacity: 1,
-      transition: {
-        duration: 0.8,
-        ease: "easeOut",
-      },
-    },
-  }
+  const sectionRef = useRef<HTMLElement>(null)
+  const inView = useInView(sectionRef, { margin: '0px 0px -10% 0px' })
+  const reduceMotion = useReducedMotion()
+  const sceneReady = useIdleMount()
 
   return (
-    <section className="relative min-h-screen flex items-center justify-center overflow-hidden bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
-      {/* 3D Background Scene */}
-      <Scene3D />
-      
-      {/* Gradient Overlay */}
-      <div className="absolute inset-0 bg-gradient-to-r from-black/50 via-transparent to-black/50" />
-      
-      {/* Animated Background Particles */}
-      <div className="absolute inset-0 overflow-hidden">
-        {[...Array(20)].map((_, i) => (
-          <motion.div
+    <section
+      id="home"
+      ref={sectionRef}
+      aria-label="Introduction"
+      className="relative isolate flex min-h-[100svh] items-center overflow-hidden bg-slate-950 pb-28 pt-28 sm:pb-32"
+    >
+      {/* Background layers (back to front) */}
+      <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-br from-slate-950 via-violet-950 to-slate-950" />
+      <div
+        aria-hidden
+        className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_60%_50%_at_50%_0%,rgb(14_165_233/0.18),transparent_70%),radial-gradient(ellipse_50%_40%_at_80%_100%,rgb(217_70_239/0.16),transparent_70%)]"
+      />
+      <div aria-hidden className="bg-grid mask-radial absolute inset-0 -z-10 opacity-60" />
+
+      {/* 3D scene */}
+      <div aria-hidden className="absolute inset-0 -z-10">
+        {sceneReady && (
+          <Suspense fallback={null}>
+            <motion.div
+              className="size-full"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 1.6, ease: 'easeOut' }}
+            >
+              <Scene3D paused={!inView} still={!!reduceMotion} />
+            </motion.div>
+          </Suspense>
+        )}
+      </div>
+
+      {/* Vignette keeps the text readable on top of the shapes */}
+      <div
+        aria-hidden
+        className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_55%_55%_at_50%_50%,rgb(2_6_23/0.55),transparent_75%)]"
+      />
+
+      {/* Particles (pure CSS) */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 motion-reduce:hidden">
+        {particles.map((p, i) => (
+          <span
             key={i}
-            className="absolute w-2 h-2 bg-white/20 rounded-full"
-            style={{
-              left: `${Math.random() * 100}%`,
-              top: `${Math.random() * 100}%`,
-            }}
-            animate={{
-              y: [0, -100, 0],
-              opacity: [0, 1, 0],
-            }}
-            transition={{
-              duration: 3 + Math.random() * 2,
-              repeat: Infinity,
-              delay: Math.random() * 2,
-            }}
+            className="absolute animate-rise rounded-full bg-white/40"
+            style={
+              {
+                left: p.left,
+                top: p.top,
+                width: p.size,
+                height: p.size,
+                '--duration': p.duration,
+                '--delay': p.delay,
+              } as React.CSSProperties
+            }
           />
         ))}
       </div>
 
-      {/* Main Content */}
+      {/* Content */}
       <motion.div
-        className="relative z-10 text-center px-6 sm:px-8 max-w-6xl mx-auto"
-        variants={containerVariants}
+        className="container-page relative text-center"
+        variants={staggerChildren(0.12, 0.15)}
         initial="hidden"
         animate="visible"
       >
-        {/* Greeting */}
-        <motion.div
-          variants={itemVariants}
-          className="mb-6"
-        >
-          <span className="text-primary-400 text-lg font-medium tracking-wider uppercase">
-            Hello, I'm
-          </span>
-        </motion.div>
+        {personal.availability?.open && (
+          <motion.div variants={fadeInUp} className="mb-8 flex justify-center">
+            <span className="inline-flex items-center gap-2.5 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-4 py-1.5 text-sm font-medium text-emerald-200 backdrop-blur-sm">
+              <span className="relative flex size-2">
+                <span className="absolute inline-flex size-full animate-ping-slow rounded-full bg-emerald-400 opacity-75" />
+                <span className="relative inline-flex size-2 rounded-full bg-emerald-400" />
+              </span>
+              {personal.availability.label}
+            </span>
+          </motion.div>
+        )}
 
-        {/* Name */}
-        <motion.h1
-          variants={itemVariants}
-          className="text-6xl sm:text-7xl lg:text-8xl font-bold mb-6"
+        <motion.p
+          variants={fadeInUp}
+          className="mb-4 text-sm font-semibold uppercase tracking-[0.25em] text-primary-300 sm:text-base"
         >
-          <span className="gradient-text">
-            Your Name
-          </span>
+          {hero.greeting}
+        </motion.p>
+
+        <motion.h1
+          variants={fadeInUp}
+          className={`text-balance pb-2 ${nameSize} hyphens-auto font-extrabold leading-[1.02] tracking-tight [overflow-wrap:anywhere]`}
+        >
+          <span className="gradient-text">{personal.name}</span>
         </motion.h1>
 
-        {/* Title */}
-        <motion.h2
-          variants={itemVariants}
-          className="text-2xl sm:text-3xl lg:text-4xl font-light text-white/90 mb-8"
-        >
-          Full Stack Developer & 
-          <span className="text-secondary-400"> Creative Technologist</span>
-        </motion.h2>
-
-        {/* Description */}
         <motion.p
-          variants={itemVariants}
-          className="text-lg sm:text-xl text-white/70 max-w-3xl mx-auto mb-12 leading-relaxed"
+          variants={fadeInUp}
+          className="mx-auto mt-5 max-w-4xl text-balance text-2xl font-light leading-snug text-white sm:text-3xl lg:text-4xl"
         >
-          I craft digital experiences that blend beautiful design with powerful functionality. 
-          Specializing in modern web technologies and innovative solutions that make a difference.
-        </motion.p>        {/* CTA Buttons */}
-        <motion.div
-          variants={itemVariants}
-          className="flex flex-col sm:flex-row gap-6 justify-center items-center mb-16"
-        >
-          <motion.button
-            className="group relative px-8 py-4 bg-gradient-to-r from-primary-500 to-secondary-500 rounded-full text-white font-semibold text-lg shadow-2xl hover:shadow-primary-500/25 transition-all duration-300"
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-            onClick={() => {
-              document.getElementById('projects')?.scrollIntoView({ behavior: 'smooth' })
-            }}
-          >
-            <span className="relative z-10 flex items-center gap-3">
-              View My Work
-              <ExternalLink size={20} className="group-hover:translate-x-1 transition-transform" />
-            </span>
-            <div className="absolute inset-0 bg-gradient-to-r from-secondary-500 to-primary-500 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-          </motion.button>
+          {hero.titlePrefix && <span className="block">{hero.titlePrefix}</span>}
+          <RotatingTitle titles={hero.rotatingTitles} />
+        </motion.p>
 
-          <motion.button
-            className="px-8 py-4 border-2 border-white/30 rounded-full text-white font-semibold text-lg hover:bg-white/10 hover:border-white/50 transition-all duration-300"
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-            onClick={() => {
-              document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' })
-            }}
-          >
-            Get In Touch
-          </motion.button>        </motion.div>        {/* Elegant Scroll Indicator */}
-        <motion.div
-          className="absolute bottom-8 left-1/2 transform -translate-x-1/2 cursor-pointer group"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ 
-            opacity: 1,
-            y: 0
-          }}
-          transition={{
-            delay: 2.5,
-            duration: 0.8,
-            ease: "easeOut"
-          }}
-          whileHover={{ y: -5 }}
-          onClick={() => {
-            document.getElementById('about')?.scrollIntoView({ behavior: 'smooth' })
-          }}
+        <motion.p
+          variants={fadeInUp}
+          className="mx-auto mt-7 max-w-2xl text-pretty text-lg leading-relaxed text-slate-300 sm:text-xl"
         >
-          {/* Glass Morphism Container */}
-          <div className="relative bg-white/5 backdrop-blur-sm border border-white/10 rounded-full p-3 shadow-2xl">
-            {/* Animated Chevron */}
-            <motion.div
-              className="relative"
-              animate={{
-                y: [0, 4, 0]
-              }}
-              transition={{
-                duration: 2,
-                repeat: Infinity,
-                ease: "easeInOut"
-              }}
+          {hero.description}
+        </motion.p>
+
+        <motion.div
+          variants={fadeInUp}
+          className="mt-11 flex flex-col items-stretch justify-center gap-4 sm:flex-row sm:items-center"
+        >
+          <a {...linkProps(hero.primaryCta.href)} className="group btn btn-lg btn-primary">
+            {hero.primaryCta.label}
+            <ArrowRight className="size-5 transition-transform duration-300 group-hover:translate-x-1" aria-hidden />
+          </a>
+          <a {...linkProps(hero.secondaryCta.href)} className="btn btn-lg btn-outline-dark">
+            {hero.secondaryCta.label}
+          </a>
+          {personal.resumeUrl && (
+            <a
+              href={personal.resumeUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-lg text-slate-200 hover:text-white sm:px-4"
             >
-              <svg 
-                width="24" 
-                height="24" 
-                viewBox="0 0 24 24" 
-                fill="none" 
-                className="text-white/70 group-hover:text-white transition-colors duration-300"
-              >
-                <motion.path
-                  d="M7 10L12 15L17 10"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  initial={{ pathLength: 0, opacity: 0 }}
-                  animate={{ pathLength: 1, opacity: 1 }}
-                  transition={{
-                    duration: 1,
-                    delay: 3,
-                    ease: "easeInOut"
-                  }}
-                />
-              </svg>
-            </motion.div>
-            
-            {/* Subtle Glow Effect */}
-            <motion.div
-              className="absolute inset-0 rounded-full bg-gradient-to-r from-primary-500/20 to-secondary-500/20"
-              animate={{
-                opacity: [0, 0.3, 0]
-              }}
-              transition={{
-                duration: 3,
-                repeat: Infinity,
-                ease: "easeInOut"
-              }}
-            />
-          </div>
-          
-          {/* Floating Progress Dots */}
-          <div className="absolute -bottom-8 left-1/2 transform -translate-x-1/2 flex space-x-1">
-            {[...Array(3)].map((_, i) => (
-              <motion.div
-                key={i}
-                className="w-1 h-1 bg-white/30 rounded-full"
-                animate={{
-                  opacity: [0.3, 1, 0.3],
-                  scale: [1, 1.5, 1]
-                }}
-                transition={{
-                  duration: 1.5,
-                  repeat: Infinity,
-                  ease: "easeInOut",
-                  delay: i * 0.2
-                }}
-              />
-            ))}
-          </div>
+              <FileText className="size-5" aria-hidden />
+              Résumé
+            </a>
+          )}
+        </motion.div>
+
+        <motion.div variants={fadeInUp} className="mt-12 flex justify-center">
+          <SocialLinks tone="dark" />
         </motion.div>
       </motion.div>
+
+      {/* Scroll cue — anchored to the section so it never overlaps the buttons */}
+      {nextSection && (
+      <motion.a
+        href={`#${nextSection.id}`}
+        aria-label={`Scroll to ${nextSection.label}`}
+        className="group absolute inset-x-0 bottom-6 mx-auto hidden w-fit flex-col items-center gap-2 text-xs font-medium uppercase tracking-[0.2em] text-slate-400 transition-colors hover:text-white [@media(min-height:720px)]:flex"
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 1.4, duration: 0.8, ease: easeOutExpo }}
+      >
+        Scroll
+        <span className="grid size-10 place-items-center rounded-full border border-white/15 bg-white/5 backdrop-blur-sm transition-colors group-hover:border-white/40">
+          <ChevronDown className="size-5 animate-scroll-hint" aria-hidden />
+        </span>
+      </motion.a>
+      )}
     </section>
   )
 }

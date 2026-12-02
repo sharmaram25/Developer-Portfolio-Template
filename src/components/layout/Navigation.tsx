@@ -1,179 +1,250 @@
-import { motion } from 'framer-motion'
-import { useState, useEffect } from 'react'
-import { Menu, X, Home, User, Briefcase, Mail } from 'lucide-react'
+import { AnimatePresence, motion, useScroll, useSpring } from 'framer-motion'
+import { useEffect, useRef, useState } from 'react'
+import { Menu, X } from 'lucide-react'
+import portfolio from '../../data/portfolio'
+import { sectionLinks } from '../../lib/sections'
+import { cn, linkProps, splitName } from '../../lib/utils'
+import { useActiveSection, useScrolled } from '../../hooks/useScroll'
+import { easeOutExpo } from '../../utils/animations'
+import SocialLinks from '../ui/SocialLinks'
 
-export default function Navigation() {  const [isOpen, setIsOpen] = useState(false)
-  const [activeSection, setActiveSection] = useState('home')
-  const [isScrolled, setIsScrolled] = useState(false)
+const sectionIds = sectionLinks.map((link) => link.id)
 
-  const navItems = [
-    { id: 'home', label: 'Home', icon: Home },
-    { id: 'about', label: 'About', icon: User },
-    { id: 'projects', label: 'Projects', icon: Briefcase },
-    { id: 'contact', label: 'Contact', icon: Mail },
-  ]
+function Logo({ dark }: { dark: boolean }) {
+  const [first, rest] = splitName(portfolio.personal.shortName ?? portfolio.personal.name)
+  return (
+    <a
+      href="#home"
+      className="min-w-0 truncate text-xl font-bold tracking-tight sm:text-2xl"
+      title="Back to top"
+    >
+      <span className={cn('transition-colors duration-300', dark ? 'text-white' : 'text-slate-900')}>
+        {first}
+      </span>
+      {/* Hidden space so screen readers say the name naturally ("Ram Sharma", not "RamSharma"). */}
+      {rest && <span className="sr-only"> </span>}
+      {rest && <span className={dark ? 'gradient-text' : 'gradient-text-deep'}>{rest}</span>}
+    </a>
+  )
+}
 
+export default function Navigation() {
+  const [isOpen, setIsOpen] = useState(false)
+  const isScrolled = useScrolled(24)
+  const activeSection = useActiveSection(sectionIds)
+  const toggleRef = useRef<HTMLButtonElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
+
+  // Scroll progress bar — driven by motion values, no React re-renders.
+  const { scrollYProgress } = useScroll()
+  const progress = useSpring(scrollYProgress, { stiffness: 200, damping: 30, mass: 0.3 })
+
+  // Over the dark hero the bar is transparent with light text.
+  const overDark = !isScrolled
+  const cta = portfolio.navigation.cta
+
+  // Mobile menu: lock page scroll, close on Escape, move focus in and back out.
   useEffect(() => {
-    const handleScroll = () => {
-      setIsScrolled(window.scrollY > 50)
-      
-      // Update active section based on scroll position
-      const sections = navItems.map(item => item.id)
-      const current = sections.find(section => {
-        const element = document.getElementById(section === 'home' ? 'hero' : section)
-        if (element) {
-          const rect = element.getBoundingClientRect()
-          return rect.top <= 100 && rect.bottom >= 100
-        }
-        return false
-      })
-      
-      if (current) {
-        setActiveSection(current)
-      }
-    }
+    if (!isOpen) return
+    const toggle = toggleRef.current
+    const { overflow } = document.body.style
+    document.body.style.overflow = 'hidden'
+    panelRef.current?.querySelector<HTMLElement>('a, button')?.focus()
 
-    window.addEventListener('scroll', handleScroll)
-    return () => window.removeEventListener('scroll', handleScroll)
-  }, [navItems])
-  const scrollToSection = (sectionId: string) => {
-    const targetId = sectionId === 'home' ? 'hero' : sectionId
-    const element = document.getElementById(targetId)
-    if (element) {
-      element.scrollIntoView({ behavior: 'smooth' })
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsOpen(false)
     }
+    const onResize = () => {
+      if (window.innerWidth >= 768) setIsOpen(false)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    window.addEventListener('resize', onResize)
+    return () => {
+      document.body.style.overflow = overflow
+      window.removeEventListener('keydown', onKeyDown)
+      window.removeEventListener('resize', onResize)
+      toggle?.focus({ preventScroll: true })
+    }
+  }, [isOpen])
+
+  // Close the drawer first, then scroll once the scroll lock has been released.
+  const navigateFromMenu = (event: React.MouseEvent<HTMLAnchorElement>, href: string) => {
     setIsOpen(false)
+    if (!href.startsWith('#')) return
+    event.preventDefault()
+    window.setTimeout(() => {
+      document.getElementById(href.slice(1))?.scrollIntoView()
+      history.replaceState(null, '', href)
+    }, 0)
   }
 
   return (
     <>
-      {/* Desktop Navigation */}
-      <motion.nav
-        initial={{ y: -100 }}
-        animate={{ y: 0 }}
-        transition={{ duration: 0.8 }}
-        className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
-          isScrolled 
-            ? 'bg-white/90 backdrop-blur-lg border-b border-gray-200/20 shadow-lg' 
-            : 'bg-transparent'
-        }`}
+      <motion.header
+        initial={{ y: -24, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        transition={{ duration: 0.7, ease: easeOutExpo }}
+        className={cn(
+          'fixed inset-x-0 top-0 z-50 transition-[background-color,box-shadow,border-color] duration-300',
+          isScrolled
+            ? 'border-b border-slate-200/80 bg-white/80 shadow-[0_8px_30px_-12px_rgb(15_23_42/0.15)] backdrop-blur-xl'
+            : 'border-b border-transparent bg-transparent',
+        )}
       >
-        <div className="max-w-7xl mx-auto px-6 sm:px-8">
-          <div className="flex justify-between items-center py-4">
-            {/* Logo */}
-            <motion.div
-              className="text-2xl font-bold"
-              whileHover={{ scale: 1.05 }}
-            >
-              <span className={`${isScrolled ? 'text-gray-900' : 'text-white'} transition-colors`}>
-                Your
-              </span>
-              <span className="gradient-text">
-                Name
-              </span>
-            </motion.div>
+        <nav aria-label="Main" className="container-page flex h-16 items-center justify-between gap-4 sm:h-[72px]">
+          <Logo dark={overDark} />
 
-            {/* Desktop Menu */}
-            <div className="hidden md:flex items-center space-x-8">
-              {navItems.map((item) => (
-                <motion.button
-                  key={item.id}
-                  onClick={() => scrollToSection(item.id)}
-                  className={`relative px-4 py-2 rounded-lg transition-all duration-300 ${
-                    activeSection === item.id
-                      ? 'text-primary-600'
-                      : isScrolled 
-                        ? 'text-gray-700 hover:text-primary-600' 
-                        : 'text-white/80 hover:text-white'
-                  }`}
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
-                >
-                  {item.label}
-                  {activeSection === item.id && (
-                    <motion.div
-                      layoutId="activeIndicator"
-                      className="absolute inset-0 bg-primary-100 rounded-lg -z-10"
-                      initial={false}
-                      transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
-                    />
-                  )}                </motion.button>
-              ))}
-            </div>
+          {/* Desktop links */}
+          <ul className="hidden items-center gap-1 md:flex">
+            {sectionLinks.map((item) => {
+              const active = activeSection === item.id
+              return (
+                <li key={item.id}>
+                  <a
+                    href={`#${item.id}`}
+                    aria-current={active ? 'true' : undefined}
+                    className={cn(
+                      'relative block rounded-full px-4 py-2 text-sm font-medium transition-colors duration-300',
+                      active
+                        ? overDark
+                          ? 'text-white'
+                          : 'text-primary-700'
+                        : overDark
+                          ? 'text-slate-200 hover:text-white'
+                          : 'text-slate-600 hover:text-slate-900',
+                    )}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="nav-active"
+                        className={cn(
+                          'absolute inset-0 -z-10 rounded-full',
+                          overDark ? 'bg-white/10 ring-1 ring-inset ring-white/15' : 'bg-primary-50 ring-1 ring-inset ring-primary-100',
+                        )}
+                        transition={{ type: 'spring', bounce: 0.2, duration: 0.5 }}
+                      />
+                    )}
+                    {item.label}
+                  </a>
+                </li>
+              )
+            })}
+          </ul>
 
-            {/* Mobile Menu Button */}
-            <motion.button
-              onClick={() => setIsOpen(!isOpen)}
-              className={`md:hidden p-2 rounded-lg transition-colors ${
-                isScrolled ? 'text-gray-700' : 'text-white'
-              }`}
-              whileHover={{ scale: 1.1 }}
-              whileTap={{ scale: 0.9 }}
-              aria-label="Toggle menu"
-            >
-              {isOpen ? <X size={24} /> : <Menu size={24} />}
-            </motion.button>
-          </div>
-        </div>
-      </motion.nav>
+          <div className="flex items-center gap-2">
+            {cta && (
+              <a
+                {...linkProps(cta.href)}
+                className={cn('btn btn-sm hidden md:inline-flex', overDark ? 'btn-outline-dark' : 'btn-primary shadow-none')}
+              >
+                {cta.label}
+              </a>
+            )}
 
-      {/* Mobile Navigation */}
-      <motion.div
-        initial={{ opacity: 0, x: '100%' }}
-        animate={{ 
-          opacity: isOpen ? 1 : 0, 
-          x: isOpen ? '0%' : '100%' 
-        }}
-        transition={{ type: 'tween', duration: 0.3 }}
-        className={`fixed inset-y-0 right-0 z-50 w-80 bg-white shadow-2xl transform transition-transform duration-300 md:hidden ${
-          isOpen ? 'translate-x-0' : 'translate-x-full'
-        }`}
-      >
-        <div className="p-6">
-          <div className="flex justify-between items-center mb-8">
-            <div className="text-2xl font-bold">
-              <span className="text-gray-900">Your</span>
-              <span className="gradient-text">Name</span>
-            </div>
+            {/* Mobile menu button */}
             <button
-              onClick={() => setIsOpen(false)}
-              className="p-2 text-gray-500 hover:text-gray-700"
-              aria-label="Close menu"
+              ref={toggleRef}
+              type="button"
+              onClick={() => setIsOpen((open) => !open)}
+              className={cn(
+                'grid size-11 place-items-center rounded-full transition-colors md:hidden',
+                overDark ? 'text-white hover:bg-white/10' : 'text-slate-800 hover:bg-slate-100',
+              )}
+              aria-label={isOpen ? 'Close menu' : 'Open menu'}
+              aria-expanded={isOpen}
+              aria-controls="mobile-menu"
             >
-              <X size={24} />
+              <Menu className="size-6" aria-hidden />
             </button>
           </div>
+        </nav>
 
-          <nav className="space-y-4">
-            {navItems.map((item) => (
-              <motion.button
-                key={item.id}
-                onClick={() => scrollToSection(item.id)}
-                className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg transition-all duration-300 ${
-                  activeSection === item.id
-                    ? 'bg-primary-100 text-primary-600'
-                    : 'text-gray-700 hover:bg-gray-100'
-                }`}
-                whileHover={{ x: 5 }}
-                whileTap={{ scale: 0.95 }}
-              >
-                <item.icon size={20} />
-                <span className="font-medium">{item.label}</span>              </motion.button>
-            ))}
-          </nav>
-        </div>
-      </motion.div>
-
-      {/* Mobile Overlay */}
-      {isOpen && (
+        {/* Scroll progress */}
         <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          onClick={() => setIsOpen(false)}
-          className="fixed inset-0 bg-black/50 z-40 md:hidden"
+          aria-hidden
+          style={{ scaleX: progress }}
+          className="absolute inset-x-0 bottom-[-1px] h-[2px] origin-left bg-gradient-to-r from-primary-500 via-secondary-500 to-accent-500"
         />
-      )}
+      </motion.header>
+
+      {/* Mobile menu */}
+      <AnimatePresence>
+        {isOpen && (
+          <>
+            <motion.div
+              key="overlay"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.25 }}
+              onClick={() => setIsOpen(false)}
+              className="fixed inset-0 z-[60] bg-slate-950/60 backdrop-blur-sm md:hidden"
+              aria-hidden
+            />
+            <motion.div
+              key="panel"
+              id="mobile-menu"
+              ref={panelRef}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Menu"
+              initial={{ x: '100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '100%' }}
+              transition={{ duration: 0.45, ease: easeOutExpo }}
+              className="fixed inset-y-0 right-0 z-[70] flex w-[min(22rem,88vw)] flex-col bg-white shadow-2xl md:hidden"
+            >
+              <div className="flex h-16 items-center justify-between border-b border-slate-100 px-6">
+                <Logo dark={false} />
+                <button
+                  type="button"
+                  onClick={() => setIsOpen(false)}
+                  className="grid size-11 place-items-center rounded-full text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
+                  aria-label="Close menu"
+                >
+                  <X className="size-6" aria-hidden />
+                </button>
+              </div>
+
+              <ul className="flex-1 space-y-1 overflow-y-auto px-4 py-6">
+                {sectionLinks.map((item, index) => {
+                  const active = activeSection === item.id
+                  return (
+                    <motion.li
+                      key={item.id}
+                      initial={{ opacity: 0, x: 24 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ delay: 0.08 + index * 0.05, duration: 0.4, ease: easeOutExpo }}
+                    >
+                      <a
+                        href={`#${item.id}`}
+                        onClick={(event) => navigateFromMenu(event, `#${item.id}`)}
+                        aria-current={active ? 'true' : undefined}
+                        className={cn(
+                          'flex items-center justify-between rounded-xl px-4 py-3.5 text-lg font-semibold transition-colors',
+                          active ? 'bg-primary-50 text-primary-700' : 'text-slate-700 hover:bg-slate-50 hover:text-slate-900',
+                        )}
+                      >
+                        {item.label}
+                        {active && <span aria-hidden className="size-2 rounded-full bg-primary-600" />}
+                      </a>
+                    </motion.li>
+                  )
+                })}
+              </ul>
+
+              <div className="space-y-5 border-t border-slate-100 p-6">
+                {cta && (
+                  <a {...linkProps(cta.href)} onClick={(event) => navigateFromMenu(event, cta.href)} className="btn btn-md btn-primary w-full">
+                    {cta.label}
+                  </a>
+                )}
+                <SocialLinks tone="light" size="sm" />
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
     </>
   )
 }

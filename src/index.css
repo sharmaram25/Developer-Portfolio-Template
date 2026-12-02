@@ -1,114 +1,153 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@100;200;300;400;500;600;700;800;900&family=JetBrains+Mono:wght@100;200;300;400;500;600;700;800&display=swap');
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* Custom CSS Variables */
-:root {
-  --gradient-1: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  --gradient-2: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
-  --gradient-3: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
-  --gradient-4: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
-  --shadow-colored: 0 10px 40px rgba(0, 0, 0, 0.1);
-  --shadow-large: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+/* ─── Base ──────────────────────────────────────────────────────────────── */
+@layer base {
+  html {
+    /* Offset in-page anchors so headings aren't hidden under the fixed nav. */
+    scroll-padding-top: 5rem;
+    -webkit-tap-highlight-color: transparent;
+    text-size-adjust: 100%;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
+  body {
+    @apply bg-slate-950 font-sans text-slate-900 antialiased;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background: rgb(14 165 233 / 0.28);
+  }
+
+  /* Visible, consistent keyboard focus everywhere. */
+  :focus-visible {
+    outline: 2px solid theme('colors.primary.500');
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+
+  /* Custom scrollbar (desktop) */
+  ::-webkit-scrollbar {
+    width: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: theme('colors.slate.950');
+  }
+  ::-webkit-scrollbar-thumb {
+    background: linear-gradient(
+      180deg,
+      theme('colors.primary.500'),
+      theme('colors.secondary.500')
+    );
+    border: 2px solid theme('colors.slate.950');
+    border-radius: 999px;
+  }
 }
 
-/* Dark theme variables */
-[data-theme="dark"] {
-  --bg-primary: #0a0a0a;
-  --bg-secondary: #1a1a1a;
-  --text-primary: #ffffff;
-  --text-secondary: #a3a3a3;
-}
-
-/* Light theme variables */
-[data-theme="light"] {
-  --bg-primary: #ffffff;
-  --bg-secondary: #f8fafc;
-  --text-primary: #1a202c;
-  --text-secondary: #4a5568;
-}
-
-/* Base styles */
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-}
-
-html {
-  scroll-behavior: smooth;
-}
-
-body {
-  font-family: 'Inter', sans-serif;
-  line-height: 1.6;
-  color: var(--text-primary);
-  background: var(--bg-primary);
-  overflow-x: hidden;
-}
-
-/* Custom scrollbar */
-::-webkit-scrollbar {
-  width: 8px;
-}
-
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  background: linear-gradient(45deg, #667eea, #764ba2);
-  border-radius: 4px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(45deg, #764ba2, #667eea);
-}
-
-/* Custom components */
+/* ─── Components ────────────────────────────────────────────────────────── */
 @layer components {
+  .container-page {
+    @apply mx-auto w-full max-w-7xl px-5 sm:px-8;
+  }
+
+  .section {
+    @apply relative isolate overflow-hidden py-24 sm:py-32;
+  }
+
+  /* Gradient text for DARK backgrounds (400 shades, ≥ 6:1 contrast). */
   .gradient-text {
-    @apply bg-gradient-to-r from-primary-500 via-secondary-500 to-accent-500 bg-clip-text text-transparent;
+    @apply bg-gradient-to-r from-primary-400 via-secondary-400 to-accent-400 bg-clip-text text-transparent;
   }
-  
+
+  /* Gradient text for LIGHT backgrounds (700 shades, ≥ 4.9:1 contrast). */
+  .gradient-text-deep {
+    @apply bg-gradient-to-r from-primary-700 via-secondary-700 to-accent-700 bg-clip-text text-transparent;
+  }
+
+  /* Translucent card for dark sections. */
   .glass-card {
-    @apply backdrop-blur-lg bg-white/10 border border-white/20 rounded-xl shadow-2xl;
+    @apply rounded-2xl border border-white/10 bg-white/[0.04] backdrop-blur-md;
   }
-  
-  .neon-glow {
-    @apply shadow-lg shadow-primary-500/50;
+
+  /* Buttons */
+  .btn {
+    @apply inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-full font-semibold transition duration-300 ease-out focus-visible:outline-offset-4 disabled:pointer-events-none disabled:opacity-60;
   }
-  
-  .floating-element {
-    @apply animate-float;
+  .btn-lg {
+    @apply h-14 px-8 text-base;
+  }
+  .btn-md {
+    @apply h-11 px-5 text-sm;
+  }
+  .btn-sm {
+    @apply h-9 px-4 text-sm;
+  }
+  /* Primary gradient button — white text stays ≥ 4.7:1 across the whole gradient. */
+  .btn-primary {
+    @apply bg-gradient-to-r from-primary-700 to-secondary-600 bg-[length:150%_100%] bg-left text-white shadow-glow hover:bg-right hover:shadow-[0_14px_44px_-10px_rgb(192_38_211/0.6)] active:scale-[0.98];
+  }
+  .btn-outline-dark {
+    @apply border border-white/25 bg-white/[0.04] text-white backdrop-blur-sm hover:border-white/50 hover:bg-white/10 active:scale-[0.98];
+  }
+  .btn-outline-light {
+    @apply border border-slate-300 bg-white text-slate-800 shadow-sm hover:border-slate-400 hover:bg-slate-50 active:scale-[0.98];
+  }
+
+  /* Small tags / chips */
+  .chip {
+    @apply inline-flex items-center rounded-full px-3 py-1 text-xs font-medium leading-5;
+  }
+  .chip-light {
+    @apply bg-slate-100 text-slate-700 ring-1 ring-inset ring-slate-200;
+  }
+  .chip-dark {
+    @apply bg-primary-400/10 text-primary-200 ring-1 ring-inset ring-primary-300/20;
+  }
+
+  /* Form fields */
+  .field {
+    @apply block w-full rounded-xl border border-slate-300 bg-slate-50/60 px-4 py-3 text-[15px] text-slate-900 shadow-sm transition placeholder:text-slate-500 hover:border-slate-400 focus:border-primary-600 focus:bg-white focus:outline-none focus:ring-4 focus:ring-primary-500/15;
+  }
+  .field-invalid {
+    @apply border-rose-500 bg-rose-50/40 hover:border-rose-500 focus:border-rose-600 focus:ring-rose-500/15;
   }
 }
 
-/* Animations */
-@keyframes gradient-shift {
-  0%, 100% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-}
+/* ─── Utilities ─────────────────────────────────────────────────────────── */
+@layer utilities {
+  .scrollbar-none {
+    scrollbar-width: none;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
 
-.animate-gradient {
-  background-size: 200% 200%;
-  animation: gradient-shift 8s ease infinite;
-}
+  /* Subtle grid pattern used behind dark sections. */
+  .bg-grid {
+    background-image:
+      linear-gradient(to right, rgb(255 255 255 / 0.05) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(255 255 255 / 0.05) 1px, transparent 1px);
+    background-size: 56px 56px;
+  }
+  .bg-grid-light {
+    background-image:
+      linear-gradient(to right, rgb(15 23 42 / 0.045) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(15 23 42 / 0.045) 1px, transparent 1px);
+    background-size: 56px 56px;
+  }
 
-/* Particle background */
-.particles-container {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  z-index: -1;
-}
-
-/* Selection styles */
-::selection {
-  background: rgba(102, 126, 234, 0.3);
-  color: white;
+  .mask-radial {
+    mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, #000 30%, transparent 100%);
+  }
+  .mask-fade-x {
+    mask-image: linear-gradient(to right, transparent, #000 16px, #000 calc(100% - 16px), transparent);
+  }
 }
